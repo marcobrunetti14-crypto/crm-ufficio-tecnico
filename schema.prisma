@@ -1,0 +1,46 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+model Utente {
+  id      Int     @id @default(autoincrement())
+  nome    String
+  email   String  @unique
+  reparto String?
+  ruolo   Ruolo
+  ticketsRichiesti Ticket[] @relation("Richiedente")
+  ticketsAssegnati Ticket[] @relation("Assegnatario")
+  createdAt DateTime @default(now())
+}
+
+enum Ruolo { RICHIEDENTE TECNICO DIRIGENTE CONTABILITA AMMINISTRATORE }
+
+model Ticket {
+  id             Int        @id @default(autoincrement())
+  categoria      Categoria
+  titolo         String
+  descrizione    String?
+  richiedenteId  Int
+  assegnatarioId Int?
+  stato          StatoTicket @default(NUOVO)
+  priorita       Int         @default(3)
+  creatoIl       DateTime    @default(now())
+  chiusoIl       DateTime?
+
+  richiedente Utente @relation("Richiedente", fields: [richiedenteId], references: [id])
+  assegnatario Utente? @relation("Assegnatario", fields: [assegnatarioId], references: [id])
+
+  allegati Allegato[]
+}
+
+enum Categoria { COMODATO_PC CHIAVI MAGAZZINO ORDINI_PREVENTIVI }
+enum StatoTicket { NUOVO IN_LAVORAZIONE IN_ATTESA CHIUSO ARCHIVIATO }
+
+model Allegato {
+  id       Int    @id @default(autoincrement())
+  ticketId Int
+  nome     String
+  path     String
+  tipo     String
+  dimensione Int
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+}
